@@ -20,18 +20,24 @@ for row in range(n):
 print("part 1")
 print(f"total trees: {trees}")
 
-# TODO: part 2
+rotated = 0
+for row in range(n):
+  for col in range(n):
+    if grid[row][col] != '#': continue
 
-test = [
-  '.#...',
-  '....#',
-  '.....',
-  '#....',
-  '...#.'
-]
+    for length in range(2, n - row):
+      coords = range(1, length)
+      rotated_coords = zip(coords, coords[::-1])
 
-all_trees = 0
+      for nr, nc in rotated_coords:
+        rr, rc = (row + nr, col + nc) # right point
+        lr, lc = (row + nc, col - nr) # left point
+        dr, dc = (row + nr + nc, col - nr + nc) # diagonal point
+        if not all(0 <= c < n for c in (rr, rc, lr, lc, dr, dc)): continue
+
+        if grid[rr][rc] == grid[lr][lc] == grid[dr][dc] == '#':
+          rotated += 1
 
 print("part 2")
-print(f"total trees (including rotated): {all_trees}")
+print(f"total trees (including rotated): {trees + rotated}")
 
