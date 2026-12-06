@@ -1,59 +1,37 @@
 from pathlib import Path
 
-import sys
-sys.setrecursionlimit(20000) # hacks
-
 fp = Path(__file__)
 input_file = fp.parent/'inputs'/f'{fp.stem}.txt'
-buttons = input_file.read_text().split()
-buttons = [b.strip('[]') for b in buttons]
+buttons = [button.strip('[]') for button in input_file.read_text().split()]
 
-def dfs(num, seen, presses):
-  if num not in seen:
-    seen.add(num)
-
-  if presses == 3: return
-
-  for b in buttons:
-    if b.isdigit():
-      dfs(int(str(num) + b), seen, presses + 1)
-    elif b[0] == '*':
-      dfs(num * int(b[1:]), seen, presses + 1)
-    elif b[0] == '/':
-      dfs(num // int(b[1:]), seen, presses + 1)
-    elif '->' in b:
-      dfs(int(str(num).replace(b[0], b[-1])), seen, presses + 1)
-    elif b == 'bksp':
-      dfs(num // 10, seen, presses + 1)
-    elif b == 'oct':
-      dfs(int(oct(num)[2:]), seen, presses + 1)
+def press(button, num):
+  if button.isdigit(): return int(str(num) + button)
+  if button[0] == '*': return num * int(button[1:])
+  if button[0] == '/': return num // int(button[1:])
+  if '->' in button: return int(str(num).replace(button[0], button[-1]))
+  if button == 'bksp': return num // 10
+  if button == 'oct': return int(oct(num)[2:])
 
 seen = set()
-dfs(0, seen, 0)
+stack = [(0,0)]
+
+while stack:
+  num, presses = stack.pop()
+  seen.add(num)
+  if presses == 3: continue
+  stack.extend((press(button, num), presses + 1) for button in buttons)
 
 print("part 1")
 print(sum(seen))
 
-def dfs(num, seen):
-  if num > 9999 or num in seen: return
-  seen.add(num)
-
-  for b in buttons:
-    if b.isdigit():
-      dfs(int(str(num) + b), seen)
-    elif b[0] == '*':
-      dfs(num * int(b[1:]), seen)
-    elif b[0] == '/':
-      dfs(num // int(b[1:]), seen)
-    elif '->' in b:
-      dfs(int(str(num).replace(b[0], b[-1])), seen)
-    elif b == 'bksp':
-      dfs(num // 10, seen)
-    elif b == 'oct':
-      dfs(int(oct(num)[2:]), seen)
-
 seen = set()
-dfs(0, seen)
+stack = [0]
+
+while stack:
+  num = stack.pop()
+  if num > 9999 or num in seen: continue
+  seen.add(num)
+  stack.extend(press(button, num) for button in buttons)
 
 print("part 2")
 print(sum(seen))
