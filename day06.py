@@ -3,7 +3,7 @@ from collections import defaultdict, deque
 
 fp = Path(__file__)
 input_file = fp.parent/'inputs'/f'{fp.stem}.txt'
-instructions = input_file.read_text().split()
+instructions = input_file.read_text().splitlines()
 
 graph = defaultdict(set)
 for line in instructions:

@@ -2,7 +2,7 @@ from pathlib import Path
 
 fp = Path(__file__)
 input_file = fp.parent/'inputs'/f'{fp.stem}.txt'
-barcodes = input_file.read_text().split()
+barcodes = input_file.read_text().splitlines()
 
 def get_instruction_length(barcode):
   for length in range(1, len(barcode) + 1):

@@ -3,7 +3,7 @@ from collections import defaultdict
 
 fp = Path(__file__)
 input_file = fp.parent/'inputs'/f'{fp.stem}.txt'
-grid = input_file.read_text().split()
+grid = input_file.read_text().splitlines()
 
 n = len(grid)
 

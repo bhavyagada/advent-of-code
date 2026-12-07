@@ -3,7 +3,7 @@ from collections import Counter
 
 fp = Path(__file__)
 input_file = fp.parent/'inputs'/f'{fp.stem}.txt'
-instructions = input_file.read_text().split()[0] # split to remove newline
+instructions = input_file.read_text().strip()
 
 colors = 'roygbv'
 color_index = {color: i for i, color in enumerate(colors)}
