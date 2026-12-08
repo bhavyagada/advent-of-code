@@ -1,12 +1,10 @@
 import re
 from pathlib import Path
-from collections import defaultdict
 
 fp = Path(__file__)
 input_file = fp.parent/'inputs'/f'{fp.stem}.txt'
 instructions = input_file.read_text().splitlines()
 
-midpoint = defaultdict(set)
 positions, offsets, between = {}, {}, {}
 for line in instructions:
   if 'is at' in line:
@@ -18,8 +16,7 @@ for line in instructions:
     offsets[point] = ((dx, dy), anchor)
   elif 'is between' in line:
     point, a, b = map(str.strip, re.split(r'is between|and', line))
-    between[point] = pair = tuple(sorted((a, b)))
-    midpoint[pair].add(point)
+    between[point] = (a, b)
 
 def dfs(point):
   if point in positions:
@@ -33,8 +30,8 @@ def dfs(point):
 
   if point in between:
     a, b = between[point]
-    x1, y1 = dfs(between[point][0])
-    x2, y2 = dfs(between[point][1])
+    x1, y1 = dfs(a)
+    x2, y2 = dfs(b)
     positions[point] = ((x1 + x2) // 2, (y1 + y2) // 2)
     return positions[point]
 
