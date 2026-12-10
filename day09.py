@@ -3,33 +3,94 @@ from pathlib import Path
 fp = Path(__file__)
 input_file = fp.parent/'inputs'/f'{fp.stem}.txt'
 grid = input_file.read_text().splitlines()
-grid = {(r, c): t for r, row in enumerate(grid) for c, t in enumerate(row)}
 
+rows, cols = len(grid), len(grid[0])
 traces = {'|': 'NS', '-': 'WE', 'F': 'SE', '7': 'SW', 'L': 'NE', 'J': 'NW'}
 times = {'|': 2, '-': 3, 'F': 5, '7': 7, 'L': 11, 'J': 13}
-directions = {'N': (-1, 0), 'S': (1, 0), 'W': (0, -1), 'E': (0, 1)}
-reverse = {'N': 'S', 'S': 'N', 'W': 'E', 'E': 'W'}
+offsets = {'N': (-1, 0), 'S': (1, 0), 'W': (0, -1), 'E': (0, 1)}
+reverse = dict(zip('NSWE', 'SNEW'))
+connects = {d: {t for t in traces if d in traces[t]} for d in offsets}
 
-queue = {cell for cell, trace in grid.items() if trace == '.'}
-while queue:
-  r, c = queue.pop()
-  possible = set(traces)
-  neighbors = set()
+board, neighbors = {}, {}
+for r, row in enumerate(grid):
+  for c, trace in enumerate(row):
+    if trace == '#': continue
+    choices = set(traces) if trace == '.' else {trace}
+    adjacent = {}
+    for d, (dr, dc) in offsets.items():
+      nr, nc = r + dr, c + dc
+      if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] != '#':
+        adjacent[d] = (nr, nc)
+      else:
+        choices -= connects[d]
 
-  for d, (dr, dc) in directions.items():
-    cell = (r + dr, c + dc)
-    if (neighbor := grid.get(cell, '#')) == '.':
-      neighbors.add(cell)
-    else:
-      connects = reverse[d] in traces.get(neighbor, '')
-      possible = {t for t in possible if (d in traces[t]) == connects}
+    board[r, c] = choices
+    neighbors[r, c] = adjacent
 
-  if len(possible) == 1:
-    grid[(r, c)] = possible.pop()
-    queue.update(neighbors)
+def propagate(board, queue):
+  queue = set(queue)
+  while queue:
+    cell = queue.pop()
+    choices = board[cell]
 
-total_time = sum(times.get(t, 0) * (1 + r + 1000 * c) for (r, c), t in grid.items())
+    for d, neighbor in neighbors[cell].items():
+      options = board[neighbor]
+      matching = connects[reverse[d]]
 
+      if options.isdisjoint(matching): # no common elements
+        choices = choices - connects[d]
+      elif options <= matching: # is subset
+        choices = choices & connects[d]
+
+    if not choices: return False
+
+    if choices != board[cell]:
+      board[cell] = choices
+      queue.update(neighbors[cell].values())
+
+  return True
+
+def has_cycle(board):
+  unseen = {cell for cell, ts in board.items() if len(ts) == 1}
+  while unseen:
+    start = cell = next(iter(unseen))
+    prev = None
+    size = 0
+    while cell in unseen:
+      unseen.remove(cell)
+      size += 1
+
+      d1, d2 = traces[next(iter(board[cell]))]
+      nxt = neighbors[cell][d1]
+      if nxt == prev:
+        nxt = neighbors[cell][d2]
+      prev, cell = cell, nxt
+
+    if cell == start and size < len(board):
+      return True
+
+  return False
+
+def dfs(board):
+  if has_cycle(board): return
+
+  cell = min((c for c in board if len(board[c]) > 1), key=lambda c: len(board[c]), default=None)
+  if cell is None: return board
+
+  for trace in board[cell]:
+    next_board = board.copy()
+    next_board[cell] = {trace}
+    if propagate(next_board, neighbors[cell].values()):
+      if (result := dfs(next_board)) is not None:
+        return result
+
+def printtime(board):
+  return sum(times[next(iter(ts))]*(1+r+1000*c) for (r,c),ts in board.items() if len(ts) == 1)
+
+propagate(board, board)
 print("part 1")
-print(total_time)
+print(printtime(board))
+
+print("part 2")
+print(printtime(dfs(board)))
 
