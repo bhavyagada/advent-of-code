@@ -1,42 +1,61 @@
-import math
+import math, heapq
 from pathlib import Path
 from collections import deque
 
 fp = Path(__file__)
 input_file = fp.parent/'inputs'/f'{fp.stem}.txt'
-grid = input_file.read_text().strip().split('\n\n')
+grid = input_file.read_text().split('\n\n')
 
-#grid = [[
-#  "###################",
-#  "#@#...#@....#@....#",
-#  "#.#.#.#.###.#.#####",
-#  "#...#.#.#.#.#.#...#",
-#  "#.#####.#.#.#.#.#.#",
-#  "#....S#...#S#...#S#",
-#  "###################"
-#]]
+DIRECTIONS = ((0,1), (0,-1), (1,0), (-1,0))
 
-directions = [(0,1), (0,-1), (1,0), (-1,0)]
-distances = []
-for region in grid:
-  subgrid = region.split()
-  rows, cols = len(subgrid), len(subgrid[0])
+def move(region, cell, delta):
+  rows, cols = len(region), len(region[0])
+  r, c = (x + y for x, y in zip(cell, delta))
+  return (r, c) if 0 <= r < rows and 0 <= c < cols and region[r][c] != '#' else cell
 
-  seen = {(r,c) for r in range(rows) for c in range(cols) if subgrid[r][c] == '@'}
-  queue = deque((r,c,0) for r, c in seen) # row, col, steps
-  total = 0
+def get_distances(region, shelters):
+  dists = dict.fromkeys(shelters, 0)
+  queue = deque(shelters)
+
   while queue:
-    r, c, steps = queue.popleft()
-    if subgrid[r][c] == 'S':
-      total += steps
+    cell = queue.popleft()
+    for delta in DIRECTIONS:
+      if (neighbor := move(region, cell, delta)) not in dists:
+        dists[neighbor] = dists[cell] + 1
+        queue.append(neighbor)
+  return dists
 
-    for dr, dc in directions:
-      nr, nc = r + dr, c + dc
-      if 0 <= nr < rows and 0 <= nc < cols and subgrid[nr][nc] != '#' and (nr,nc) not in seen:
-        seen.add((nr,nc))
-        queue.append((nr, nc, steps + 1))
-  distances.append(total)
+def astar(region, robots, shelters, distances):
+  def heuristic(pos): return max(distances[cell] for cell in pos)
+
+  heap = [(heuristic(robots), 0, robots)]
+  best = {robots: 0}
+
+  while heap:
+    _, steps, pos = heapq.heappop(heap)
+    if steps > best[pos]: continue
+    if pos == shelters: return steps
+
+    steps += 1
+    for delta in DIRECTIONS:
+      next_pos = frozenset(move(region, cell, delta) for cell in pos)
+      if len(next_pos) == len(pos) and steps < best.get(next_pos, math.inf):
+        best[next_pos] = steps
+        heapq.heappush(heap, (steps + heuristic(next_pos), steps, next_pos))
+
+part1_prod = part2_prod = 1
+regions = [subgrid.splitlines() for subgrid in grid]
+for region in regions:
+  robots = frozenset((r,c) for r, row in enumerate(region) for c, ch in enumerate(row) if ch == '@')
+  shelters = {(r,c) for r, row in enumerate(region) for c, ch in enumerate(row) if ch == 'S'}
+  distances = get_distances(region, shelters)
+
+  part1_prod *= sum(distances[cell] for cell in robots)
+  part2_prod *= astar(region, robots, shelters, distances)
 
 print("part 1")
-print(math.prod(distances))
+print(part1_prod)
+
+print("part 2")
+print(part2_prod)
 
