@@ -2,32 +2,25 @@ from pathlib import Path
 from collections import Counter
 
 fp = Path(__file__)
-input_file = fp.parent/'inputs'/f'{fp.stem}.txt'
-instructions = input_file.read_text().strip()
+data = (fp.parent/'inputs'/f'{fp.stem}.txt').read_text()
 
+instructions = data.strip()
 colors = 'roygbv'
-color_index = {color: i for i, color in enumerate(colors)}
-wheel_size = len(colors)
+indices = {color: i for i, color in enumerate(colors)}
 
-def get_total(instructions):
-  total = 0
-  pos = color_index['r']
+def get_distance(instructions):
+  total = pos = 0
   for color in instructions:
-    next_pos = color_index[color]
-    steps = next_pos - pos
-    if steps <= 0: total += wheel_size
-    total += steps
+    next_pos = indices[color]
+    total += (next_pos - pos) % len(colors) or len(colors)
     pos = next_pos
   return total
 
-print("part 1")
-print(f"total distance: {get_total(instructions)}")
+print(f"part 1: {get_distance(instructions)}")
 
 counts = Counter(instructions)
-reds = 'r' * counts['r']
-rest = ''.join(color * counts[color] for color in reversed(colors[1:]))
-rearranged_instructions = reds + rest
+order = colors[0] + colors[1:][::-1]
+rearranged = ''.join(color * counts[color] for color in order)
 
-print("part 2")
-print(f"total distance: {get_total(rearranged_instructions)}")
+print(f"part 2: {get_distance(rearranged)}")
 
