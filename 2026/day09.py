@@ -1,14 +1,15 @@
 from pathlib import Path
 
 fp = Path(__file__)
-input_file = fp.parent/'inputs'/f'{fp.stem}.txt'
-grid = input_file.read_text().splitlines()
+data = (fp.parent/'inputs'/f'{fp.stem}.txt').read_text()
 
+grid = data.splitlines()
 rows, cols = len(grid), len(grid[0])
+
 traces = {'|': 'NS', '-': 'WE', 'F': 'SE', '7': 'SW', 'L': 'NE', 'J': 'NW'}
 times = {'|': 2, '-': 3, 'F': 5, '7': 7, 'L': 11, 'J': 13}
 offsets = {'N': (-1, 0), 'S': (1, 0), 'W': (0, -1), 'E': (0, 1)}
-reverse = dict(zip('NSWE', 'SNEW'))
+opposite = dict(zip('NSWE', 'SNEW'))
 connects = {d: {t for t in traces if d in traces[t]} for d in offsets}
 
 board, neighbors = {}, {}
@@ -35,11 +36,11 @@ def propagate(board, queue):
 
     for d, neighbor in neighbors[cell].items():
       options = board[neighbor]
-      matching = connects[reverse[d]]
+      matching = connects[opposite[d]]
 
-      if options.isdisjoint(matching): # no common elements
+      if not options & matching:          # no common elements
         choices = choices - connects[d]
-      elif options <= matching: # is subset
+      elif options <= matching:           # is subset
         choices = choices & connects[d]
 
     if not choices: return False
@@ -50,8 +51,8 @@ def propagate(board, queue):
 
   return True
 
-def has_cycle(board):
-  unseen = {cell for cell, ts in board.items() if len(ts) == 1}
+def has_subcycle(board):
+  unseen = {cell for cell, choices in board.items() if len(choices) == 1}
   while unseen:
     start = cell = next(iter(unseen))
     prev = None
@@ -62,19 +63,17 @@ def has_cycle(board):
 
       d1, d2 = traces[next(iter(board[cell]))]
       nxt = neighbors[cell][d1]
-      if nxt == prev:
-        nxt = neighbors[cell][d2]
-      prev, cell = cell, nxt
+      prev, cell = cell, neighbors[cell][d2] if nxt == prev else nxt
 
     if cell == start and size < len(board):
       return True
-
   return False
 
 def dfs(board):
-  if has_cycle(board): return
+  if has_subcycle(board): return
 
-  cell = min((c for c in board if len(board[c]) > 1), key=lambda c: len(board[c]), default=None)
+  candidates = [cell for cell in board if len(board[cell]) > 1]
+  cell = min(candidates, key=lambda cell: len(board[cell]), default=None)
   if cell is None: return board
 
   for trace in board[cell]:
@@ -84,13 +83,10 @@ def dfs(board):
       if (result := dfs(next_board)) is not None:
         return result
 
-def printtime(board):
-  return sum(times[next(iter(ts))]*(1+r+1000*c) for (r,c),ts in board.items() if len(ts) == 1)
+def total_time(board):
+  return sum(times[next(iter(opts))]*(1+r+1000*c) for (r,c),opts in board.items() if len(opts) == 1)
 
 propagate(board, board)
-print("part 1")
-print(printtime(board))
-
-print("part 2")
-print(printtime(dfs(board)))
+print(f"part 1: {total_time(board)}")
+print(f"part 2: {total_time(dfs(board))}")
 
