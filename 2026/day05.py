@@ -21,7 +21,7 @@ while stack:
   if presses == 3: continue
   stack.extend((press(button, num), presses + 1) for button in buttons)
 
-print(f"part 1 {sum(seen)}")
+print(f"part 1: {sum(seen)}")
 
 seen = set()
 stack = [0]
@@ -31,5 +31,5 @@ while stack:
   seen.add(num)
   stack.extend(press(button, num) for button in buttons)
 
-print(f"part 2 {sum(seen)}")
+print(f"part 2: {sum(seen)}")
 
