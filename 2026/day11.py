@@ -2,12 +2,12 @@ import re
 from pathlib import Path
 
 fp = Path(__file__)
-input_file = fp.parent/'inputs'/f'{fp.stem}.txt'
-instructions = input_file.read_text().splitlines()
+data = (fp.parent/'inputs'/f'{fp.stem}.txt').read_text()
 
-parsed = []
+instructions = data.splitlines()
+operations = []
 for line in instructions:
-  expr, *condition = re.split(r'=|if', line)[1:]
+  expr, *condition = re.split(r' = | if ', line)[1:]
   left, op, right = expr.split()
   x = int(right if op == '+' else left)
 
@@ -16,17 +16,17 @@ for line in instructions:
     _, cmp, y = condition[0].split()
     y = int(y)
 
-  parsed.append((op, x, cmp, y))
+  operations.append((op, x, cmp, y))
 
 acc = 2026
-for op, x, cmp, y in parsed:
-  if cmp and not (acc < y if cmp == '<' else acc > y): continue
+for op, x, cmp, y in operations:
+  if cmp == '<' and acc >= y: continue
+  if cmp == '>' and acc <= y: continue
   acc = acc + x if op == '+' else x - acc
 
-print("part 1")
-print(acc)
+print(f"part 1: {acc}")
 
-def merge(intervals):
+def merge_intervals(intervals):
   merged = []
   for start, end in sorted(intervals):
     if merged and start <= merged[-1][1] + 1:
@@ -36,14 +36,10 @@ def merge(intervals):
   return merged
 
 intervals = [(2026, 2026)]
-for op, x, cmp, y in reversed(parsed):
+for op, x, cmp, y in reversed(operations):
   new_intervals = []
   for start, end in intervals:
-    if op == '+':
-      prev_start, prev_end = start - x, end - x
-    else:
-      prev_start, prev_end = x - end, x - start
-
+    prev_start, prev_end = (start - x, end - x) if op == '+' else (x - end, x - start)
     if cmp == '<':
       prev_end = min(prev_end, y - 1)
       start = max(start, y)
@@ -54,10 +50,8 @@ for op, x, cmp, y in reversed(parsed):
     if prev_start <= prev_end: new_intervals.append((prev_start, prev_end))
     if cmp and start <= end: new_intervals.append((start, end))
 
-  intervals = merge(new_intervals)
+  intervals = merge_intervals(new_intervals)
 
 count = sum(end - start + 1 for start, end in intervals)
-
-print("part 2")
-print(count)
+print(f"part 2: {count}")
 
