@@ -1,8 +1,9 @@
 from pathlib import Path
 
 fp = Path(__file__)
-input_file = fp.parent/'inputs'/f'{fp.stem}.txt'
-buttons = [button.strip('[]') for button in input_file.read_text().split()]
+data = (fp.parent/'inputs'/f'{fp.stem}.txt').read_text()
+
+buttons = [button.strip('[]') for button in data.split()]
 
 def press(button, num):
   if button.isdigit(): return int(str(num) + button)
@@ -14,25 +15,21 @@ def press(button, num):
 
 seen = set()
 stack = [(0,0)]
-
 while stack:
   num, presses = stack.pop()
   seen.add(num)
   if presses == 3: continue
   stack.extend((press(button, num), presses + 1) for button in buttons)
 
-print("part 1")
-print(sum(seen))
+print(f"part 1 {sum(seen)}")
 
 seen = set()
 stack = [0]
-
 while stack:
   num = stack.pop()
   if num > 9999 or num in seen: continue
   seen.add(num)
   stack.extend(press(button, num) for button in buttons)
 
-print("part 2")
-print(sum(seen))
+print(f"part 2 {sum(seen)}")
 
