@@ -5,9 +5,9 @@ from itertools import batched, combinations
 from collections import deque
 
 fp = Path(__file__)
-input_file = fp.parent/'inputs'/f'{fp.stem}.txt'
-schematic = input_file.read_text().split('\n\n')
+data = (fp.parent/'inputs'/f'{fp.stem}.txt').read_text()
 
+schematic = data.split('\n\n')
 recursive, mundane = {}, {}
 for name, r, m in batched(schematic, 3):
   name = name.split('"')[1]
@@ -52,19 +52,17 @@ def bfs(grid, start):
         queue.append((nr, nc))
   return distances
 
-depth = {}
+costs = {}
 for i in range(10):
-  nxt_depth = {}
-  for name, grid in (mundane if i == 0 else recursive).items():
+  next_costs = {}
+  for name, grid in (recursive if i else mundane).items():
     H, W = len(grid), len(grid[0])
     doors = {'b': (H-1, W//2), 'l': (H//2, 0), 'r': (H//2, W-1), 't': (0, W//2)}
     if i: doors = {d: (*coord,d) for d, coord in doors.items()}
 
-    dist = {d: dijkstra(grid,pos,depth) if i else bfs(grid,pos) for d,pos in doors.items()}
-    nxt_depth[name] = {(s,e): dist[s].get(doors[e], inf) for s,e in combinations(doors, 2)}
+    dist = {d: dijkstra(grid,pos,costs) if i else bfs(grid,pos) for d,pos in doors.items()}
+    next_costs[name] = {(s,e): dist[s].get(doors[e], inf) for s,e in combinations(doors, 2)}
+  costs = next_costs
 
-  depth = nxt_depth
-
-print("part 1")
-print(depth['T']['l', 'r'])
+print(f"part 1: {costs['T']['l', 'r']}")
 
